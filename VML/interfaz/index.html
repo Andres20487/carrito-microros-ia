@@ -1,0 +1,337 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VML: analizar imágenes</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --fondo: #f5f6f8; --panel: #ffffff; --texto: #1c2128; --suave: #5b6673;
+    --borde: #d5dae1; --acento: #1f6feb; --acento-texto: #ffffff; --acento-suave: #e6effd;
+    --error: #b42318; --error-fondo: #fdecea;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --fondo: #0f1318; --panel: #181d24; --texto: #e6e9ee; --suave: #9aa5b1;
+      --borde: #2e3640; --acento: #4c8dff; --acento-texto: #0b1016; --acento-suave: #1b2a42;
+      --error: #ff9c92; --error-fondo: #3a1d1a;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--fondo); color: var(--texto);
+         font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 1100px; margin: 0 auto; padding: 28px 20px 48px; }
+  h1 { font-size: 1.5rem; margin: 0 0 4px; }
+  .sub { margin: 0 0 22px; color: var(--suave); }
+  .rejilla { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+  @media (max-width: 800px) { .rejilla { grid-template-columns: minmax(0, 1fr); } }
+  .panel { background: var(--panel); border: 1px solid var(--borde); border-radius: 12px; padding: 18px; }
+
+  #zona { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+          min-height: 320px; padding: 20px; text-align: center; cursor: pointer;
+          border: 2px dashed var(--borde); border-radius: 10px; transition: border-color .15s, background .15s; }
+  #zona:hover, #zona.encima { border-color: var(--acento); background: var(--acento-suave); }
+  #zona:focus-within { outline: 2px solid var(--acento); outline-offset: 2px; }
+  #zona strong { font-size: 1.05rem; }
+  #zona span { color: var(--suave); font-size: .9rem; }
+  #zona input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+  #zona img { max-width: 100%; max-height: 420px; border-radius: 6px; display: block; }
+  #datos { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 10px;
+           font-size: .9rem; color: var(--suave); }
+  #datos span { overflow-wrap: anywhere; }
+
+  .pestanas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 4px; margin-bottom: 16px;
+              background: var(--fondo); border-radius: 10px; }
+  .pestanas button { padding: 8px 6px; border: 0; border-radius: 7px; background: transparent; color: var(--suave);
+                     font: inherit; font-size: .92rem; cursor: pointer; }
+  .pestanas button[aria-selected="true"] { background: var(--panel); color: var(--texto); font-weight: 600;
+                                           box-shadow: 0 1px 2px rgba(0,0,0,.18); }
+  label.campo { display: block; margin-bottom: 14px; font-size: .9rem; font-weight: 600; }
+  textarea, input[type=text], select {
+    display: block; width: 100%; margin-top: 5px; padding: 9px 10px; border: 1px solid var(--borde); border-radius: 8px;
+    background: var(--panel); color: var(--texto); font: inherit; font-weight: 400; }
+  textarea { resize: vertical; min-height: 84px; }
+  .ayuda { display: block; margin-top: 5px; color: var(--suave); font-size: .84rem; font-weight: 400; }
+  .aviso { margin: 0 0 14px; padding: 10px 12px; border-radius: 8px; background: var(--error-fondo); color: var(--error); font-size: .9rem; }
+  button.principal { width: 100%; padding: 11px; border: 0; border-radius: 8px; background: var(--acento);
+                     color: var(--acento-texto); font: inherit; font-weight: 600; cursor: pointer; }
+  button.principal:disabled { opacity: .5; cursor: not-allowed; }
+  button.enlace { border: 0; padding: 0; background: none; color: var(--acento); font: inherit; cursor: pointer; white-space: nowrap; }
+
+  #resultado { margin-top: 20px; }
+  #resultado h2 { font-size: 1.05rem; margin: 0; }
+  .cabecera { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 16px; margin-bottom: 12px; }
+  .meta { color: var(--suave); font-size: .86rem; }
+  #contenido { overflow-wrap: anywhere; }
+  #contenido h3, #contenido h4 { margin: 18px 0 6px; font-size: 1rem; }
+  #contenido p { margin: 0 0 10px; }
+  #contenido ul, #contenido ol { margin: 0 0 10px; padding-left: 22px; }
+  #contenido code { padding: 1px 4px; border-radius: 4px; background: var(--fondo); }
+  #contenido .corta { font-size: 1.5rem; font-weight: 600; }
+  #contenido img { display: block; max-width: 100%; border-radius: 6px; background: #000; }
+  #contenido a { color: var(--acento); display: inline-block; margin-top: 10px; }
+  #contenido.es-error { color: var(--error); }
+  .espera { display: flex; align-items: center; gap: 10px; color: var(--suave); }
+  .giro { width: 18px; height: 18px; flex: none; border: 2px solid var(--borde); border-top-color: var(--acento);
+          border-radius: 50%; animation: giro .9s linear infinite; }
+  @keyframes giro { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .giro { animation-duration: 3s; } }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Analizar imágenes</h1>
+  <p class="sub">Sube una foto y elige qué quieres hacer con ella.</p>
+
+  <div class="rejilla">
+    <section class="panel" aria-label="Imagen">
+      <label id="zona" for="archivo">
+        <input id="archivo" type="file" accept="image/*">
+        <div id="invitacion">
+          <strong>Arrastra una imagen aquí</strong><br>
+          <span>o haz clic para elegirla. También puedes pegarla con Ctrl+V.</span>
+        </div>
+        <img id="vista" alt="Imagen seleccionada" hidden>
+      </label>
+      <div id="datos" hidden>
+        <span id="nombre"></span>
+        <button id="quitar" class="enlace" type="button">Quitar imagen</button>
+      </div>
+    </section>
+
+    <section class="panel" aria-label="Acción">
+      <div class="pestanas" role="tablist">
+        <button role="tab" data-modo="openrouter" aria-selected="true">Describir</button>
+        <button role="tab" data-modo="blip" aria-selected="false">Preguntar</button>
+        <button role="tab" data-modo="bordes" aria-selected="false">Bordes</button>
+      </div>
+
+      <form id="formulario">
+        <div data-panel="openrouter">
+          <p id="sinClave" class="aviso" hidden>Falta tu clave. Agrega <code>OPENROUTER_API_KEY</code> al archivo <code>.env</code> y reinicia la aplicación.</p>
+          <label class="campo">Qué quieres saber
+            <textarea id="prompt">Analiza esta imagen para un robot móvil.</textarea>
+          </label>
+          <label class="campo">Modelo
+            <input id="modelo" type="text" list="listaModelos" autocomplete="off" spellcheck="false">
+            <datalist id="listaModelos"></datalist>
+            <span class="ayuda">En la nube, con OpenRouter. Los modelos terminados en <code>:free</code> no gastan saldo, pero no envíes imágenes privadas: el proveedor puede registrarlas.</span>
+          </label>
+        </div>
+
+        <div data-panel="blip" hidden>
+          <label class="campo">Pregunta, en inglés
+            <input id="pregunta" type="text" value="What is in the image?">
+            <span class="ayuda">Se responde en tu PC, sin internet una vez descargado el modelo. Las respuestas son muy cortas.</span>
+          </label>
+          <label class="campo">Motor
+            <select id="backend">
+              <option value="pytorch">PyTorch</option>
+              <option value="openvino">OpenVINO</option>
+            </select>
+            <span class="ayuda">La primera pregunta tarda más porque carga el modelo.</span>
+          </label>
+        </div>
+
+        <div data-panel="bordes" hidden>
+          <p class="ayuda" style="margin:0 0 14px">Detecta los contornos de la imagen con OpenCV, en tu PC.</p>
+        </div>
+
+        <button id="ejecutar" class="principal" type="submit" disabled>Elige una imagen para empezar</button>
+      </form>
+    </section>
+  </div>
+
+  <section id="resultado" class="panel" aria-live="polite" hidden>
+    <div class="cabecera">
+      <h2 id="titulo">Resultado</h2>
+      <span id="meta" class="meta"></span>
+    </div>
+    <div id="contenido"></div>
+  </section>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const ACCIONES = { openrouter: "Analizar imagen", blip: "Preguntar", bordes: "Detectar bordes" };
+let archivo = null, modo = "openrouter", urlVista = null, ocupado = false;
+
+function actualizarBoton() {
+  const boton = $("ejecutar");
+  boton.disabled = !archivo || ocupado;
+  boton.textContent = ocupado ? "Procesando…" : archivo ? ACCIONES[modo] : "Elige una imagen para empezar";
+}
+
+function elegirArchivo(nuevo) {
+  if (!nuevo) return;
+  if (!nuevo.type.startsWith("image/")) {
+    mostrarError("Ese archivo no es una imagen.");
+    return;
+  }
+  archivo = nuevo;
+  // El resultado anterior pertenece a otra imagen.
+  if (!ocupado) $("resultado").hidden = true;
+  if (urlVista) URL.revokeObjectURL(urlVista);
+  urlVista = URL.createObjectURL(nuevo);
+  $("vista").src = urlVista;
+  $("vista").hidden = false;
+  $("invitacion").hidden = true;
+  $("datos").hidden = false;
+  $("nombre").textContent = `${nuevo.name || "Imagen pegada"} · ${(nuevo.size / 1048576).toFixed(1)} MB`;
+  actualizarBoton();
+}
+
+function quitarImagen() {
+  archivo = null;
+  if (!ocupado) $("resultado").hidden = true;
+  if (urlVista) URL.revokeObjectURL(urlVista);
+  urlVista = null;
+  $("vista").hidden = true;
+  $("vista").removeAttribute("src");
+  $("invitacion").hidden = false;
+  $("datos").hidden = true;
+  $("archivo").value = "";
+  actualizarBoton();
+}
+
+$("archivo").addEventListener("change", (e) => elegirArchivo(e.target.files[0]));
+$("quitar").addEventListener("click", quitarImagen);
+
+const zona = $("zona");
+["dragenter", "dragover"].forEach((t) => zona.addEventListener(t, (e) => { e.preventDefault(); zona.classList.add("encima"); }));
+["dragleave", "drop"].forEach((t) => zona.addEventListener(t, (e) => { e.preventDefault(); zona.classList.remove("encima"); }));
+zona.addEventListener("drop", (e) => elegirArchivo(e.dataTransfer.files[0]));
+// Si la imagen cae fuera de la zona, el navegador no debe abrirla y salir de la app.
+["dragover", "drop"].forEach((t) => window.addEventListener(t, (e) => e.preventDefault()));
+document.addEventListener("paste", (e) => {
+  const item = [...e.clipboardData.items].find((i) => i.type.startsWith("image/"));
+  if (item) elegirArchivo(item.getAsFile());
+});
+
+document.querySelectorAll("[role=tab]").forEach((pestana) => {
+  pestana.addEventListener("click", () => {
+    modo = pestana.dataset.modo;
+    document.querySelectorAll("[role=tab]").forEach((p) => p.setAttribute("aria-selected", p === pestana));
+    document.querySelectorAll("[data-panel]").forEach((p) => { p.hidden = p.dataset.panel !== modo; });
+    actualizarBoton();
+  });
+});
+
+const escapar = (t) => t.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const enLinea = (t) => t
+  .replace(/`([^`]+)`/g, "<code>$1</code>")
+  .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+  .replace(/(^|[\s(])\*([^*\s][^*]*)\*/g, "$1<em>$2</em>");
+
+// Convierte el Markdown de los modelos. Se escapa antes para no ejecutar HTML de la respuesta.
+function markdown(texto) {
+  let html = "", lista = null;
+  const cerrar = () => { if (lista) { html += `</${lista}>`; lista = null; } };
+  for (const linea of escapar(texto).split(/\r?\n/)) {
+    const titulo = linea.match(/^\s*#{1,6}\s+(.*)/);
+    const vineta = linea.match(/^\s*[-*•]\s+(.*)/);
+    const numero = linea.match(/^\s*\d+[.)]\s+(.*)/);
+    if (vineta || numero) {
+      const tipo = vineta ? "ul" : "ol";
+      if (lista !== tipo) { cerrar(); html += `<${tipo}>`; lista = tipo; }
+      html += `<li>${enLinea((vineta || numero)[1])}</li>`;
+      continue;
+    }
+    cerrar();
+    if (titulo) html += `<h3>${enLinea(titulo[1])}</h3>`;
+    else if (linea.trim()) html += `<p>${enLinea(linea)}</p>`;
+  }
+  cerrar();
+  return html;
+}
+
+function mostrarPanel(titulo, meta = "") {
+  $("resultado").hidden = false;
+  $("titulo").textContent = titulo;
+  $("meta").textContent = meta;
+  $("contenido").className = "";
+}
+
+function mostrarError(mensaje) {
+  mostrarPanel("No se pudo completar");
+  $("contenido").className = "es-error";
+  $("contenido").textContent = mensaje;
+}
+
+function mostrarResultado(datos, modoPeticion) {
+  mostrarPanel("Resultado", `${datos.detalle} · ${datos.segundos} s`);
+  const contenido = $("contenido");
+  contenido.replaceChildren();
+  if (datos.imagen) {
+    const img = new Image();
+    img.src = datos.imagen;
+    img.alt = "Bordes detectados en la imagen";
+    const enlace = document.createElement("a");
+    enlace.href = datos.imagen;
+    enlace.download = "bordes.png";
+    enlace.textContent = "Descargar imagen";
+    contenido.append(img, enlace);
+  } else if (modoPeticion === "blip") {
+    const p = document.createElement("p");
+    p.className = "corta";
+    p.textContent = datos.texto;
+    contenido.append(p);
+  } else {
+    contenido.innerHTML = markdown(datos.texto);
+  }
+}
+
+$("formulario").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  if (!archivo || ocupado) return;
+
+  // La pestaña puede cambiar mientras se espera la respuesta.
+  const modoPeticion = modo;
+  const cuerpo = new FormData();
+  cuerpo.append("imagen", archivo, archivo.name || "imagen.png");
+  if (modoPeticion === "openrouter") {
+    cuerpo.append("prompt", $("prompt").value);
+    cuerpo.append("modelo", $("modelo").value);
+  } else if (modoPeticion === "blip") {
+    cuerpo.append("pregunta", $("pregunta").value);
+    cuerpo.append("backend", $("backend").value);
+  }
+
+  ocupado = true;
+  actualizarBoton();
+  mostrarPanel("Procesando…");
+  const espera = document.createElement("div");
+  espera.className = "espera";
+  espera.innerHTML = '<span class="giro"></span><span id="reloj">0 s</span>';
+  $("contenido").replaceChildren(espera);
+  const inicio = Date.now();
+  const reloj = setInterval(() => { $("reloj").textContent = `${Math.round((Date.now() - inicio) / 1000)} s`; }, 1000);
+
+  try {
+    const respuesta = await fetch(`/api/${modoPeticion}`, { method: "POST", headers: { "X-VML": "1" }, body: cuerpo });
+    const datos = await respuesta.json().catch(() => ({}));
+    if (!respuesta.ok) throw new Error(datos.error || `Error del servidor (${respuesta.status}).`);
+    mostrarResultado(datos, modoPeticion);
+  } catch (error) {
+    mostrarError(error instanceof TypeError ? "No hay conexión con la aplicación. ¿Sigue abierta la terminal?" : error.message);
+  } finally {
+    clearInterval(reloj);
+    ocupado = false;
+    actualizarBoton();
+  }
+});
+
+(async () => {
+  try {
+    const estado = await (await fetch("/api/estado")).json();
+    $("modelo").value = estado.modelo;
+    $("sinClave").hidden = estado.clave;
+    const lista = await (await fetch("/api/modelos")).json();
+    lista.modelos.forEach((id) => { const o = document.createElement("option"); o.value = id; $("listaModelos").append(o); });
+  } catch { /* Sin lista de modelos se puede seguir escribiendo uno a mano. */ }
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,18 @@
+# Publica la app en internet desde este PC, sin servidor ni cuenta: túnel rápido de Cloudflare.
+# Lo usa .\iniciar.ps1 -Publico. El enlace https://….trycloudflare.com cambia cada vez que se inicia.
+# Caddy pide usuario y contraseña (nube/.env.tunel); Cloudflare pone el HTTPS.
+services:
+  caddy-tunel:
+    image: caddy:2
+    env_file:
+      - path: ./nube/.env.tunel
+        required: false
+    volumes:
+      - ./nube/Caddyfile.tunel:/etc/caddy/Caddyfile:ro
+    depends_on: [frontend]
+
+  tunel:
+    image: cloudflare/cloudflared:latest
+    # http2 (TCP 443) en vez de QUIC (UDP): muchas redes bloquean UDP y el túnel no llega a registrarse
+    command: tunnel --no-autoupdate --protocol http2 --url http://caddy-tunel:80
+    depends_on: [caddy-tunel]

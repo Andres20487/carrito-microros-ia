@@ -1,0 +1,17 @@
+# PyTorch para CPU. Con GPU NVIDIA, instala la versión CUDA desde https://pytorch.org/get-started/locally/
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch
+torchvision
+efficientnet_pytorch
+# CLIP de OpenAI: codifica la instrucción en texto
+clip @ git+https://github.com/openai/CLIP.git
+ftfy
+regex
+tqdm
+# utils_policy.py del repositorio oficial importa matplotlib
+matplotlib
+numpy
+pillow
+flask
+huggingface_hub
+pytest

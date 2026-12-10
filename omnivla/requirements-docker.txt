@@ -1,0 +1,13 @@
+# Versiones probadas en el PC (Python 3.11, solo CPU)
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch==2.15.0+cpu
+torchvision==0.29.2+cpu
+efficientnet_pytorch==0.7.1
+clip @ git+https://github.com/openai/CLIP.git
+ftfy==6.3.1
+regex==2026.11.9
+tqdm==4.70.1
+matplotlib==3.11.2
+numpy==2.4.6
+pillow==13.0.0
+flask==3.1.3

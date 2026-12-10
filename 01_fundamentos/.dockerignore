@@ -1,0 +1,5 @@
+# Contexto de la imagen carrito-frontend: solo hace falta la app compilada (dist/) y nginx.conf.
+# Las credenciales y los otros servicios nunca deben llegar a la imagen.
+*
+!dist/
+!nginx.conf

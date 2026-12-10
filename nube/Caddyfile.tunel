@@ -1,0 +1,13 @@
+# Entrada del túnel de Cloudflare: contraseña para todo el sitio. El HTTPS lo pone Cloudflare.
+{
+	auto_https off
+}
+:80 {
+	basic_auth {
+		{$USUARIO} {$CLAVE_HASH}
+	}
+	reverse_proxy frontend:80 {
+		# El video MJPEG y las suscripciones de GraphQL deben pasar sin búfer
+		flush_interval -1
+	}
+}

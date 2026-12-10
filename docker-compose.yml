@@ -1,0 +1,75 @@
+# Todo el proyecto en contenedores. Las imágenes están en Docker Hub (andres20487/carrito-*).
+#
+#   docker compose up -d                 descarga las imágenes de Docker Hub y levanta todo
+#   $env:SIMULADO=1; docker compose up -d   con el carrito simulado (sin hardware)
+#   docker compose build                 reconstruye las imágenes desde el código
+#   docker compose push                  sube las imágenes reconstruidas a Docker Hub
+#   docker compose down                  detiene todo
+#
+# La app queda en http://localhost:8090. Las claves se leen de los .env locales: nunca van en las imágenes.
+# Fuera de Docker solo queda ros2/anunciar_agente.py, y solo con el carrito real: un contenedor no puede
+# anunciar el agente en la red WiFi. Los scripts iniciar.ps1 y detener.ps1 hacen todo con un comando.
+# Con SIMULADO=1 el carrito es el de la casa virtual (vista Simulador de la app).
+# En la nube se suma docker-compose.nube.yml (contraseña y HTTPS): ver NUBE.md.
+name: carrito
+
+services:
+  agente:
+    image: andres20487/carrito-agente:latest
+    build: ./ros2
+    environment:
+      SIMULADO: ${SIMULADO:-0}
+    ports:
+      - "8888:8888/udp" # el carrito real se conecta aquí
+      - "8766:8766"     # cámara del carrito simulado, para el navegador
+
+  flask:
+    image: andres20487/carrito-flask:latest
+    build: ./01_fundamentos/flask_service
+    volumes:
+      - flask-datos:/datos
+
+  backend:
+    image: andres20487/carrito-backend:latest
+    build: ./01_fundamentos/backend
+    env_file:
+      - path: ./01_fundamentos/atlas-credentials.env
+        required: false
+      - path: ./01_fundamentos/backend/.env
+        required: false
+    environment:
+      ESP32_URL: http://agente:8765
+      FLASK_URL: http://flask:5000
+      VML_URL: http://vml:7860
+      OMNIVLA_URL: http://omnivla:7870
+    depends_on: [agente, flask, vml, omnivla]
+
+  # Visión con OpenRouter. Solo la usa el backend: no publica puertos
+  vml:
+    image: andres20487/carrito-vml:latest
+    build: ./VML
+    env_file:
+      - path: ./VML/.env
+        required: false
+
+  # OmniVLA-edge en CPU (~2,5 GB de imagen; tarda hasta 4 min en cargar el modelo)
+  omnivla:
+    image: andres20487/carrito-omnivla:latest
+    build: ./omnivla
+
+  graphql:
+    image: andres20487/carrito-graphql:latest
+    build: ./graphql
+    environment:
+      BACKEND_URL: http://backend:3000/api
+    depends_on: [backend]
+
+  frontend:
+    image: andres20487/carrito-frontend:latest
+    build: ./01_fundamentos
+    ports:
+      - "8090:80"
+    depends_on: [backend, graphql, flask]
+
+volumes:
+  flask-datos:

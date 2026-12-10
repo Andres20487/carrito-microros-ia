@@ -1,0 +1,42 @@
+# Agregado para el servidor en la nube. Se usa junto con docker-compose.yml:
+#   docker compose -f docker-compose.yml -f docker-compose.nube.yml up -d
+# Caddy es la única puerta de entrada: pide usuario y contraseña, y saca solo el certificado HTTPS
+# (Let's Encrypt) para DOMINIO. Los demás contenedores no publican puertos.
+# DOMINIO, USUARIO y CLAVE_HASH vienen de nube/.env (lo crea nube/instalar.sh).
+services:
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    env_file: ./nube/.env
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nube/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-datos:/data
+    depends_on: [frontend]
+
+  frontend:
+    restart: unless-stopped
+    ports: !reset []
+
+  # En la nube no hay carrito real: siempre el simulado, y sin puertos hacia afuera
+  agente:
+    restart: unless-stopped
+    environment:
+      SIMULADO: "1"
+    ports: !reset []
+
+  backend:
+    restart: unless-stopped
+  graphql:
+    restart: unless-stopped
+  flask:
+    restart: unless-stopped
+  vml:
+    restart: unless-stopped
+  omnivla:
+    restart: unless-stopped
+
+volumes:
+  caddy-datos:

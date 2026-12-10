@@ -1,0 +1,11 @@
+# Entrada pública de la app: HTTPS automático y contraseña para todo el sitio
+{$DOMINIO} {
+	basic_auth {
+		{$USUARIO} {$CLAVE_HASH}
+	}
+	encode gzip
+	reverse_proxy frontend:80 {
+		# El video MJPEG y las suscripciones de GraphQL deben pasar sin búfer
+		flush_interval -1
+	}
+}

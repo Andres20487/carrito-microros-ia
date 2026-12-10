@@ -1,0 +1,7 @@
+*
+!modelo.py
+!servicio.py
+!requirements-docker.txt
+!upstream/inference
+!modelos/clip/ViT-B-32.pt
+!modelos/omnivla-edge/omnivla-edge.pth

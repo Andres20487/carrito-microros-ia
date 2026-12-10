@@ -1,0 +1,5 @@
+__pycache__/
+*.pyc
+anunciar_agente.py
+keyboard_publisher.py
+prueba_pausas.py

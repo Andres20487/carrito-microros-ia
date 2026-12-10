@@ -1,0 +1,44 @@
+# Claves y credenciales: nunca se suben
+.env
+*.env
+.env.*
+!.env.example
+!**/.env.example
+atlas-credentials.env
+nube/.env.tunel
+
+# Entornos y dependencias (se reinstalan)
+node_modules/
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Compilados
+01_fundamentos/dist/
+carrito_cam/build/
+**/build/
+
+# Modelos de IA (pesados; se descargan aparte, ver README de cada servicio)
+VML/modelos/
+omnivla/modelos/
+# Repositorio oficial de OmniVLA: se clona de https://github.com/NHirose/OmniVLA
+omnivla/upstream/
+
+# Salidas y temporales
+VML/resultados/
+VML/muestras/
+*.log
+~$*
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+.github/modernize/
+01_fundamentos/.git_aparte/
+
+# Red WiFi del firmware
+wifi_secreto.h
+# Notas del curso con credenciales WiFi de terceros
+recursos.txt
